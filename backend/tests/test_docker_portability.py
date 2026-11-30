@@ -19,7 +19,9 @@ def test_shell_entrypoint_is_normalized_and_invoked_through_posix_shell() -> Non
 def test_compose_uses_public_backend_and_builds_frontend_with_client_settings() -> None:
     services = yaml.safe_load((ROOT / "docker-compose.yml").read_text())["services"]
     backend, frontend = services["backend"], services["frontend"]
-    assert backend["image"] == "ghcr.io/jskim1102/cam-distance-backend:latest"
+    # 미리 만든 이미지를 받지 않는다 — 이 PC 에서 빌드하고 이름은 compose 기본값 그대로 (2026-11-24 ghcr 폐지).
+    assert backend["build"]["context"] == "./backend"
+    assert "image" not in backend
     assert "pull_policy" not in backend
     assert frontend["pull_policy"] == "build"
     assert "http://127.0.0.1:8000/api/health" in backend["healthcheck"]["test"][-1]
