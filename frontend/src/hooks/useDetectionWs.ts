@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Detection } from "../types/detection";
-import { apiBase } from "./useApi";
+import { sameOriginWsUrl } from "../utils/sameOriginWs";
 
 const RECONNECT_DELAY_MS = 2000;
 
@@ -25,7 +25,8 @@ export function useDetectionWs(streamKey: string, active: boolean): DetectionStr
 
     let stopped = false;
     let ws: WebSocket | null = null;
-    const wsUrl = `${apiBase().replace(/^http/, "ws")}/api/ipcams/${streamKey}/ws`;
+    // 같은 출처의 프록시로 붙는다 — 스킴은 화면 주소를 따른다(https → wss, http → ws).
+    const wsUrl = sameOriginWsUrl(`/api/ipcams/${streamKey}/ws`);
 
     const connect = () => {
       if (stopped) return;

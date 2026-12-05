@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { Cam } from "../pages/CamerasPage";
 import type { AutoMeasurement } from "../types/detection";
-import { apiBase } from "../hooks/useApi";
 import { useDetectionWs } from "../hooks/useDetectionWs";
 import { measurableHomography } from "../utils/calibrationGate";
 import DetectionDistanceOverlay from "./DetectionDistanceOverlay";
@@ -104,7 +103,7 @@ export default function CameraGrid({ cams, onFps, autoMeasurements = {}, epochs 
     const entries = await Promise.all(
       cams.map(async (c) => {
         try {
-          const resp = await fetch(`${apiBase()}/api/ipcams/${c.stream_key}/calibration`);
+          const resp = await fetch(`/api/ipcams/${c.stream_key}/calibration`);
           if (!resp.ok) {
             return [
               c.stream_key,

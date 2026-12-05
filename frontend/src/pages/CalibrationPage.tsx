@@ -4,7 +4,6 @@ import CalibrationModal, {
   type CalibrationState,
   type CalibrationUpdate,
 } from "../components/CalibrationModal";
-import { apiBase } from "../hooks/useApi";
 import type { Cam } from "./CamerasPage";
 
 interface Props {
@@ -26,7 +25,7 @@ export default function CalibrationPage({ cam, onBack }: Props) {
   useEffect(() => {
     (async () => {
       try {
-        const resp = await fetch(`${apiBase()}/api/ipcams/${cam.stream_key}/calibration`);
+        const resp = await fetch(`/api/ipcams/${cam.stream_key}/calibration`);
         if (!resp.ok) return;
         setInitialState(await resp.json());
       } catch {
@@ -118,7 +117,7 @@ export default function CalibrationPage({ cam, onBack }: Props) {
   // 검증실패(422 등)는 **detail 을 throw** — searchBestSignMask 가 잡아 사용자에게 구체 사유 표시.
   // (이전엔 null 만 반환해 "캘리브레이션 실패" 일반 메시지만 떠 사용자가 원인[공선 등]을 몰랐음.)
   async function handleCalibSave(payload: CalibrationUpdate): Promise<CalibrationState | null> {
-    const resp = await fetch(`${apiBase()}/api/ipcams/${cam.stream_key}/calibration`, {
+    const resp = await fetch(`/api/ipcams/${cam.stream_key}/calibration`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

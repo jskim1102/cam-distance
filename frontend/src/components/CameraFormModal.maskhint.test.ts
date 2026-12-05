@@ -21,6 +21,7 @@ const CAM: Cam = {
   rtsp_url: "rtsp://admin:***@10.0.0.5:554/s1",
   stream_key: "ipcam-a",
   created_at: "2026-11-20T00:00:00Z",
+  version: 1,
 };
 
 beforeEach(() => {

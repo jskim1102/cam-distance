@@ -29,7 +29,14 @@ vi.mock("react", async (importOriginal) => ({
   useRef: (current: unknown) => ({ current }),
 }));
 
-vi.mock("../hooks/useApi", () => ({ apiBase: () => "" }));
+// Node 에는 EventSource 가 없다 — 상태 SSE effect 가 죽지 않게 가짜를 둔다(이 시험은 연결 자체를 보지 않는다).
+class FakeEventSource {
+  static CLOSED = 2;
+  readyState = 0;
+  onerror: (() => void) | null = null;
+  addEventListener() {}
+  close() {}
+}
 
 const CAM: Cam = {
   id: 1,
@@ -37,6 +44,7 @@ const CAM: Cam = {
   rtsp_url: "rtsp://admin:***@10.0.0.5:554/s1",
   stream_key: "ipcam-a",
   created_at: "2026-11-20T00:00:00Z",
+  version: 1,
 };
 const cleanups: Array<() => void> = [];
 
@@ -61,6 +69,7 @@ async function mountAndOpenEdit(putStatus: number) {
   vi.stubGlobal("window", {
     localStorage: { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() },
   });
+  vi.stubGlobal("EventSource", FakeEventSource);
   const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
     if (options?.method === "PUT") return new Response(null, { status: putStatus });
     return url === "/api/ipcams" ? Response.json([CAM]) : new Response(null, { status: 404 });
@@ -103,7 +112,11 @@ describe("RTSP 수정 저장 후 영상 셀 remount", () => {
 
     await (modal.props.onSave as (name: string, rtspUrl: string) => Promise<string | null>)("정문 입구", url);
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/ipcams/1", expect.objectContaining({ method: "PUT" }));
+    // 수정 PUT 은 version 을 실어 보낸다 — 없으면 backend 가 422.
+    expect(fetchMock).toHaveBeenCalledWith("/api/ipcams/1", expect.objectContaining({
+      method: "PUT",
+      body: expect.stringContaining('"version":1'),
+    }));
     expect(cellKeys()[0] !== before[0]).toBe(remount);
   });
 });

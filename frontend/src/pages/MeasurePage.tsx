@@ -6,7 +6,6 @@ import CalibrationModal, {
   type CalibrationUpdate,
 } from "../components/CalibrationModal";
 import MeasureOverlay from "../components/MeasureOverlay";
-import { apiBase } from "../hooks/useApi";
 import type { Cam } from "./CamerasPage";
 
 interface Props {
@@ -38,7 +37,7 @@ export default function MeasurePage({ cam, onClose }: Props) {
   // 진입 시 저장된 calibration 복원 — 활성화돼 있으면 measure overlay 가 바로 측정 가능.
   const loadCalibration = useCallback(async () => {
     try {
-      const resp = await fetch(`${apiBase()}/api/ipcams/${cam.stream_key}/calibration`);
+      const resp = await fetch(`/api/ipcams/${cam.stream_key}/calibration`);
       if (!resp.ok) return;
       const state: CalibrationState = await resp.json();
       setInitialState(state);
@@ -117,7 +116,7 @@ export default function MeasurePage({ cam, onClose }: Props) {
   async function handleCalibSave(payload: CalibrationUpdate): Promise<CalibrationState | null> {
     try {
       const resp = await fetch(
-        `${apiBase()}/api/ipcams/${cam.stream_key}/calibration`,
+        `/api/ipcams/${cam.stream_key}/calibration`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },

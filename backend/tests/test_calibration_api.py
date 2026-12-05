@@ -19,9 +19,11 @@ from sqlalchemy.orm import sessionmaker
 @pytest.fixture()
 def mtx():
     with patch("app.ipcam.register_stream") as register, \
-         patch("app.ipcam.remove_stream") as remove:
+         patch("app.ipcam.remove_stream") as remove, \
+         patch("app.ipcam.probe_codec") as probe:
         register.return_value = True
-        yield {"register": register, "remove": remove}
+        probe.return_value = "h264"  # 실제 ffprobe 프로세스를 띄우지 않는다
+        yield {"register": register, "remove": remove, "probe": probe}
 
 
 @pytest.fixture()
@@ -175,3 +177,28 @@ def test_put_length_mismatch_rejected(client):
         },
     )
     assert resp.status_code == 422
+
+
+def test_put_calibration_keeps_camera_version_and_survives_camera_edit(client):
+    """기준점 저장은 카메라 version 을 올리지 않는다 — 화면이 연 수정 창의 version 이 낡지 않는다.
+
+    카메라 수정(이름 변경)도 저장된 기준점을 건드리지 않는다.
+    """
+    cam = client.post("/api/ipcams", json={"name": "cam", "rtsp_url": "rtsp://x/1"}).json()
+    key = cam["stream_key"]
+    assert cam["version"] == 1
+
+    saved = client.put(
+        f"/api/ipcams/{key}/calibration",
+        json={"pixel_points": _SQUARE_PX, "world_points": _SQUARE_WD, "enabled": True},
+    )
+    assert saved.status_code == 200
+    listed = client.get("/api/ipcams").json()
+    assert [c["version"] for c in listed] == [1]
+
+    edited = client.put(
+        f"/api/ipcams/{cam['id']}", json={"name": "renamed", "rtsp_url": "rtsp://x/1", "version": 1}
+    )
+    assert edited.status_code == 200
+    assert edited.json()["version"] == 2
+    assert client.get(f"/api/ipcams/{key}/calibration").json()["homography"] == saved.json()["homography"]
